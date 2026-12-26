@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Exámenes 2027" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Preparación Exámenes · Enero 2027</title>
+
+  <!-- Favicon SVG en data URI (minimalista, sin archivos externos) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFFFFF' stroke='%23111827' stroke-width='3'/%3E%3Crect x='14' y='18' width='36' height='32' rx='5' fill='none' stroke='%23111827' stroke-width='3'/%3E%3Cline x1='14' y1='27' x2='50' y2='27' stroke='%23111827' stroke-width='3'/%3E%3Ccircle cx='25' cy='38' r='4' fill='%23BAE6FD'/%3E%3Ccircle cx='39' cy='38' r='4' fill='%23DDD6FE'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --border: #E5E7EB;
+      --border-subtle: #F3F4F6;
+      --text: #111827;
+      --text-muted: #6B7280;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #FFFFFF;
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Barras de desplazamiento sutiles */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #FFFFFF; }
+    ::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #D1D5DB; }
+
+    /* Drag & drop en calendario */
+    .cal-cell.drag-over {
+      background-color: #F9FAFB !important;
+      outline: 1.5px dashed #9CA3AF;
+      outline-offset: -2px;
+    }
+
+    /* Botón '+' rápido en celdas del calendario */
+    .cal-cell .quick-add-btn { opacity: 0; transition: opacity 0.15s ease; }
+    .cal-cell:hover .quick-add-btn,
+    .cal-cell:focus-within .quick-add-btn { opacity: 1; }
+    @media (hover: none) {
+      .cal-cell .quick-add-btn { opacity: 0.75; }
+    }
+
+    /* Acción eliminar tarea */
+    .task-item .task-actions { opacity: 0.45; transition: opacity 0.15s ease; }
+    .task-item:hover .task-actions,
+    .task-item:focus-within .task-actions { opacity: 1; }
+    @media (hover: none) {
+      .task-item .task-actions { opacity: 0.9; }
+    }
+
+    /* Input de fecha nativo superpuesto */
+    .date-trigger-input::-webkit-calendar-picker-indicator {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+    }
+    .date-trigger-input {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-white text-gray-900 min-h-screen">
+
+  <!-- CABECERA -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#E5E7EB]">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-lg font-semibold tracking-tight text-gray-900 truncate">
+          Preparación Exámenes · Enero 2027
+        </h1>
+        <div class="flex items-center gap-2 mt-0.5">
+          <!-- Indicador de estado de sincronización -->
+          <button id="btn-cloud-status" type="button"
+            class="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-500 hover:text-gray-900 transition-colors cursor-pointer">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-gray-300"></span>
+            <span id="sync-label">Modo local · Configurar nube</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-add-exam" type="button"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-gray-900 bg-white border border-[#E5E7EB] rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="hidden sm:inline">Añadir examen</span>
+          <span class="sm:hidden">Examen</span>
+        </button>
+
+        <button id="btn-export" type="button" title="Exportar copia de seguridad (JSON)"
+          class="inline-flex items-center justify-center w-8 h-8 text-gray-500 hover:text-gray-900 bg-white border border-[#F3F4F6] hover:border-[#E5E7EB] rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+
+        <label title="Importar copia de seguridad (JSON)"
+          class="inline-flex items-center justify-center w-8 h-8 text-gray-500 hover:text-gray-900 bg-white border border-[#F3F4F6] hover:border-[#E5E7EB] rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <input id="input-import" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+
+        <button id="btn-reset" type="button" title="Vaciar tareas o restablecer ejemplos"
+          class="inline-flex items-center justify-center w-8 h-8 text-gray-500 hover:text-red-600 bg-white border border-[#F3F4F6] hover:border-red-200 rounded-lg hover:bg-red-50/40 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- SELECTOR DE PESTAÑA RÁPIDA EN MÓVIL -->
+    <div class="lg:hidden border-t border-[#F3F4F6] px-4 py-2 bg-white">
+      <div class="grid grid-cols-2 gap-1 p-0.5 bg-[#F3F4F6] rounded-lg max-w-sm mx-auto">
+        <button id="tab-calendar" type="button"
+          class="py-1.5 text-xs font-semibold rounded-md bg-white text-gray-900 shadow-sm transition-all cursor-pointer">
+          Calendario y exámenes
+        </button>
+        <button id="tab-tasks" type="button"
+          class="py-1.5 text-xs font-medium rounded-md text-gray-500 hover:text-gray-900 transition-all cursor-pointer">
+          Tareas
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL (2 COLUMNAS EN PC) -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- COLUMNA IZQUIERDA (~58%): Cuenta atrás + Exámenes + Esquema semanal continuo -->
+      <section id="panel-calendar" class="lg:col-span-7 flex flex-col gap-5 min-w-0">
+
+        <!-- A) CUENTA ATRÁS Y EXÁMENES -->
+        <div class="bg-white border border-[#E5E7EB] rounded-xl p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#F3F4F6]">
+            <div>
+              <div class="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-1">Cuenta atrás</div>
+              <div id="countdown-main" class="flex items-baseline gap-2.5 flex-wrap"></div>
+              <div id="countdown-sub" class="text-xs text-gray-500 mt-1 tabular-nums"></div>
+            </div>
+            <div id="next-exam-box" class="sm:text-right border-t sm:border-t-0 sm:border-l border-[#F3F4F6] pt-3 sm:pt-0 sm:pl-5"></div>
+          </div>
+
+          <div class="pt-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-medium text-gray-500">Exámenes (pulsa para filtrar)</span>
+              <span class="text-[11px] text-gray-400" title="Los datos iniciales son de ejemplo y puedes editarlos o eliminarlos libremente">Datos editables</span>
+            </div>
+            <div id="exams-list" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- B) ESQUEMA SEMANAL CONTINUO (SIN DIVIDIR POR MESES) -->
+        <div class="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-[#F3F4F6] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-gray-900">Esquema semanal continuo</h2>
+              <p id="calendar-range-label" class="text-[11px] text-gray-400 tabular-nums mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-gray-500">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-[3px] border border-gray-900 bg-white"></span>
+                Examen
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-[3px] bg-[#E0F2FE] border border-[#BAE6FD]"></span>
+                Tarea
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-[3px] bg-[#F1F5F9] border border-[#E2E8F0] opacity-60"></span>
+                <span class="line-through">Hecha</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <div class="min-w-[640px]">
+              <div class="grid grid-cols-7 border-b border-[#F3F4F6] bg-white">
+                <div class="py-2 text-center text-[11px] font-medium text-gray-400 border-r border-[#F3F4F6]">L</div>
+                <div class="py-2 text-center text-[11px] font-medium text-gray-400 border-r border-[#F3F4F6]">M</div>
+                <div class="py-2 text-center text-[11px] font-medium text-gray-400 border-r border-[#F3F4F6]">X</div>
+                <div class="py-2 text-center text-[11px] font-medium text-gray-400 border-r border-[#F3F4F6]">J</div>
+                <div class="py-2 text-center text-[11px] font-medium text-gray-400 border-r border-[#F3F4F6]">V</div>
+                <div class="py-2 text-center text-[11px] font-medium text-gray-400 border-r border-[#F3F4F6]">S</div>
+                <div class="py-2 text-center text-[11px] font-medium text-gray-400">D</div>
+              </div>
+              <div id="calendar-grid" class="grid grid-cols-7"></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- COLUMNA DERECHA (~42%): Lista de tareas por asignatura -->
+      <section id="panel-tasks" class="hidden lg:flex lg:col-span-5 flex-col gap-4 min-w-0">
+
+        <div class="bg-white border border-[#E5E7EB] rounded-xl p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-sm font-semibold text-gray-900">Tareas por asignatura</h2>
+            <span id="global-progress-text" class="text-xs font-medium text-gray-500 tabular-nums">0 de 0 completadas · 0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-white border border-[#F3F4F6] rounded-full overflow-hidden mb-3.5">
+            <div id="global-progress-bar" class="h-full bg-gray-900 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div id="subject-filters" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+            <button id="btn-add-subject-quick" type="button" title="Añadir nueva asignatura"
+              class="shrink-0 px-2 py-1 text-[11px] font-medium text-gray-600 border border-[#E5E7EB] rounded-full hover:bg-gray-50 cursor-pointer">
+              + Asignatura
+            </button>
+          </div>
+        </div>
+
+        <div id="subjects-container" class="flex flex-col gap-3.5"></div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL: AÑADIR / EDITAR EXAMEN O ASIGNATURA -->
+  <div id="modal-exam" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/20 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-[#E5E7EB] rounded-xl w-full max-w-md p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-exam-title" class="text-sm font-semibold text-gray-900">Nuevo examen</h3>
+        <button id="modal-exam-close" type="button" class="text-gray-400 hover:text-gray-700 p-1 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="form-exam" class="flex flex-col gap-3">
+        <input type="hidden" id="exam-id" />
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1" for="exam-code">Siglas</label>
+            <input id="exam-code" type="text" required maxlength="12" placeholder="ej. QFT"
+              class="w-full px-3 py-2 text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-gray-400" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs text-gray-500 mb-1" for="exam-name">Asignatura</label>
+            <input id="exam-name" type="text" required placeholder="Nombre completo"
+              class="w-full px-3 py-2 text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-gray-400" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-3 sm:col-span-1">
+            <label class="block text-xs text-gray-500 mb-1" for="exam-date">Fecha (opcional)</label>
+            <input id="exam-date" type="date"
+              class="w-full px-2.5 py-2 text-sm border border-[#E5E7EB] rounded-lg tabular-nums focus:outline-none focus:border-gray-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1" for="exam-start">Inicio</label>
+            <input id="exam-start" type="time"
+              class="w-full px-2.5 py-2 text-sm border border-[#E5E7EB] rounded-lg tabular-nums focus:outline-none focus:border-gray-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1" for="exam-end">Fin</label>
+            <input id="exam-end" type="time"
+              class="w-full px-2.5 py-2 text-sm border border-[#E5E7EB] rounded-lg tabular-nums focus:outline-none focus:border-gray-400" />
+          </div>
+        </div>
+        <div>
+          <span class="block text-xs text-gray-500 mb-1.5">Color pastel</span>
+          <div id="exam-color-picker" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+        <div class="flex items-center justify-between pt-3 mt-1 border-t border-[#F3F4F6]">
+          <button id="btn-delete-exam" type="button" class="hidden text-xs text-red-600 hover:underline cursor-pointer">
+            Eliminar asignatura
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="modal-exam-cancel" type="button"
+              class="px-3.5 py-2 text-xs font-medium text-gray-600 border border-[#E5E7EB] rounded-lg hover:bg-gray-50 cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit"
+              class="px-4 py-2 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer">
+              Guardar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AÑADIR TAREA RÁPIDA DESDE CALENDARIO -->
+  <div id="modal-quick-task" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/20 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-[#E5E7EB] rounded-xl w-full max-w-sm p-5">
+      <div class="flex items-center justify-between mb-3.5">
+        <div>
+          <h3 class="text-sm font-semibold text-gray-900">Añadir tarea</h3>
+          <p id="quick-task-date-label" class="text-xs text-gray-500 tabular-nums"></p>
+        </div>
+        <button id="modal-quick-close" type="button" class="text-gray-400 hover:text-gray-700 p-1 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="form-quick-task" class="flex flex-col gap-3">
+        <div>
+          <label class="block text-xs text-gray-500 mb-1" for="qt-subject">Asignatura</label>
+          <select id="qt-subject" required
+            class="w-full px-3 py-2 text-sm bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-gray-400"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1" for="qt-text">Tarea</label>
+          <input id="qt-text" type="text" required placeholder="¿Qué necesitas estudiar o hacer?"
+            class="w-full px-3 py-2 text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-gray-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1" for="qt-date">Fecha de realización</label>
+          <input id="qt-date" type="date"
+            class="w-full px-3 py-2 text-sm border border-[#E5E7EB] rounded-lg tabular-nums focus:outline-none focus:border-gray-400" />
+        </div>
+        <div>
+          <span class="block text-xs text-gray-500 mb-1.5">Color pastel</span>
+          <div id="qt-color-picker" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#F3F4F6]">
+          <button id="modal-quick-cancel" type="button"
+            class="px-3.5 py-2 text-xs font-medium text-gray-600 border border-[#E5E7EB] rounded-lg hover:bg-gray-50 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-4 py-2 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer">
+            Añadir
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR TAREA DESDE CALENDARIO -->
+  <div id="modal-cal-task" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/20 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-[#E5E7EB] rounded-xl w-full max-w-sm p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span id="ct-subject-badge" class="text-xs font-semibold px-2 py-0.5 rounded-md"></span>
+        <button id="modal-ct-close" type="button" class="text-gray-400 hover:text-gray-700 p-1 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex flex-col gap-3">
+        <input id="ct-text" type="text"
+          class="w-full px-3 py-2 text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-gray-400" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1" for="ct-date">Fecha</label>
+            <input id="ct-date" type="date"
+              class="w-full px-2.5 py-1.5 text-sm border border-[#E5E7EB] rounded-lg tabular-nums focus:outline-none focus:border-gray-400" />
+          </div>
+          <div class="flex items-end">
+            <button id="ct-toggle-done" type="button"
+              class="w-full px-3 py-1.5 text-xs font-medium border border-[#E5E7EB] rounded-lg hover:bg-gray-50 cursor-pointer">
+              Marcar hecha
+            </button>
+          </div>
+        </div>
+        <div>
+          <span class="block text-xs text-gray-500 mb-1.5">Color pastel</span>
+          <div id="ct-color-picker" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-[#F3F4F6]">
+          <button id="ct-delete" type="button" class="text-xs text-red-600 hover:underline cursor-pointer">
+            Eliminar tarea
+          </button>
+          <button id="ct-save" type="button"
+            class="px-4 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer">
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUENTA Y SINCRONIZACIÓN FIREBASE -->
+  <div id="modal-cloud" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/20 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white border border-[#E5E7EB] rounded-xl w-full max-w-md p-5 my-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold text-gray-900">Sincronización en la nube (Firebase)</h3>
+        <button id="modal-cloud-close" type="button" class="text-gray-400 hover:text-gray-700 p-1 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Vista: Ya conectado en modo entorno/anónimo -->
+      <div id="cloud-view-preview" class="hidden text-xs text-gray-600 space-y-3">
+        <div class="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg">
+          <div class="font-medium text-gray-900 mb-0.5">Sincronización automática activa</div>
+          <p id="cloud-preview-info" class="text-gray-500">Conectado a Firestore en tiempo real.</p>
+        </div>
+      </div>
+
+      <!-- Vista: Sesión iniciada (GitHub Pages con Email/Password) -->
+      <div id="cloud-view-signed-in" class="hidden space-y-3">
+        <div class="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg text-xs">
+          <div class="text-gray-500">Sesión iniciada como</div>
+          <div id="cloud-user-email" class="font-semibold text-gray-900 mt-0.5 break-all"></div>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-[#F3F4F6]">
+          <button id="btn-cloud-clear-config" type="button" class="text-[11px] text-gray-400 hover:text-gray-700 cursor-pointer">
+            Cambiar proyecto Firebase
+          </button>
+          <button id="btn-cloud-signout" type="button"
+            class="px-3.5 py-1.5 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50/50 cursor-pointer">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista: Login / Registro con Correo y Contraseña -->
+      <div id="cloud-view-auth" class="hidden space-y-3">
+        <p class="text-xs text-gray-500 leading-relaxed">
+          Inicia sesión o crea tu cuenta para sincronizar tus exámenes y tareas al instante entre PC, móvil y tablet.
+        </p>
+        <form id="form-cloud-auth" class="flex flex-col gap-2.5">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1" for="auth-email">Correo electrónico</label>
+            <input id="auth-email" type="email" required placeholder="tu@correo.com"
+              class="w-full px-3 py-2 text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-gray-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1" for="auth-password">Contraseña</label>
+            <input id="auth-password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres"
+              class="w-full px-3 py-2 text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-gray-400" />
+          </div>
+          <p id="auth-error" class="hidden text-xs text-red-600"></p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btn-auth-signin" type="submit"
+              class="py-2 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer">
+              Iniciar sesión
+            </button>
+            <button id="btn-auth-signup" type="button"
+              class="py-2 text-xs font-medium text-gray-900 bg-white border border-[#E5E7EB] rounded-lg hover:bg-gray-50 cursor-pointer">
+              Crear cuenta
+            </button>
+          </div>
+        </form>
+        <div class="flex justify-end pt-1">
+          <button id="btn-cloud-edit-config" type="button" class="text-[11px] text-gray-400 hover:text-gray-700 cursor-pointer">
+            Editar configuración Firebase
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista: Configurar Firebase (Modo local) -->
+      <div id="cloud-view-setup" class="hidden space-y-3">
+        <p class="text-xs text-gray-500 leading-relaxed">
+          Ahora mismo estás en <strong>Modo local</strong> (todo se guarda en este navegador). Para sincronizar entre PC, móvil y tablet en GitHub Pages:
+        </p>
+        <ol class="text-[11px] text-gray-600 list-decimal pl-4 space-y-1">
+          <li>Crea un proyecto gratis en Firebase Console y activa <strong>Firestore Database</strong> y <strong>Authentication → Correo y contraseña</strong>.</li>
+          <li>Pega estas reglas en Firestore → Reglas:</li>
+        </ol>
+        <pre class="text-[10px] bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-2.5 overflow-x-auto text-gray-700 leading-relaxed">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null
+                         &amp;&amp; request.auth.uid == userId;
+    }
+  }
+}</pre>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1" for="firebase-config-input">
+            Pega aquí tu objeto <code>firebaseConfig</code> (JSON o JS):
+          </label>
+          <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'
+            class="w-full px-2.5 py-2 text-[11px] font-mono border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-gray-400"></textarea>
+          <p id="config-error" class="hidden text-xs text-red-600 mt-1"></p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#F3F4F6]">
+          <button id="btn-save-config" type="button"
+            class="px-4 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer">
+            Conectar Firebase
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMACIÓN PERSONALIZADA (SIN confirm() / alert()) -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/20 backdrop-blur-[1px] p-4">
+    <div class="bg-white border border-[#E5E7EB] rounded-xl w-full max-w-xs p-5">
+      <h3 id="confirm-title" class="text-sm font-semibold text-gray-900 mb-1.5">Confirmar</h3>
+      <p id="confirm-message" class="text-xs text-gray-500 mb-4 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" type="button"
+          class="px-3.5 py-1.5 text-xs font-medium text-gray-600 border border-[#E5E7EB] rounded-lg hover:bg-gray-50 cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirm-ok" type="button"
+          class="px-3.5 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPOVER DE COLORES PASTEL -->
+  <div id="color-popover" class="fixed z-50 hidden bg-white border border-[#E5E7EB] rounded-xl p-2 shadow-sm">
+    <div id="color-popover-grid" class="grid grid-cols-4 gap-1.5"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-3.5 py-2 text-xs font-medium text-gray-900 bg-white border border-[#E5E7EB] rounded-lg shadow-sm whitespace-nowrap"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // CONFIGURACIÓN DE FIREBASE PARA GITHUB PAGES
+    // Reemplaza los valores de ejemplo con los de tu proyecto en Firebase Console
+    // (Configuración del proyecto -> Tus apps -> SDK web).
+    // =========================================================================
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "PEGA_AQUI_TU_API_KEY",
+      authDomain: "TU_PROYECTO.firebaseapp.com",
+      projectId: "TU_PROYECTO",
+      storageBucket: "TU_PROYECTO.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:xxxxxxxx"
+    };
+
+    const LOCAL_DATA_KEY = 'examPlanner_jan2027_data_v1';
+    const LOCAL_FB_CONFIG_KEY = 'examPlanner_firebaseConfig';
+
+    // =========================================================================
+    // 1. PALETA DE 8 COLORES PASTEL
+    // =========================================================================
+    const PASTEL_COLORS = {
+      blue:     { id: 'blue',     label: 'Azul cielo', bg: '#E0F2FE', border: '#BAE6FD', text: '#075985', dot: '#7DD3FC' },
+      lavender: { id: 'lavender', label: 'Lavanda',    bg: '#EDE9FE', border: '#DDD6FE', text: '#5B21B6', dot: '#C4B5FD' },
+      mint:     { id: 'mint',     label: 'Menta',      bg: '#DCFCE7', border: '#BBF7D0', text: '#166534', dot: '#86EFAC' },
+      peach:    { id: 'peach',    label: 'Melocotón',  bg: '#FFEDD5', border: '#FED7AA', text: '#9A3412', dot: '#FDBA74' },
+      pink:     { id: 'pink',     label: 'Rosa palo',  bg: '#FCE7F3', border: '#FBCFE8', text: '#9D174D', dot: '#F9A8D4' },
+      butter:   { id: 'butter',   label: 'Mantequilla',bg: '#FEF9C3', border: '#FEF08A', text: '#854D0E', dot: '#FDE047' },
+      sage:     { id: 'sage',     label: 'Salvia',     bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46', dot: '#6EE7B7' },
+      pearl:    { id: 'pearl',    label: 'Gris perla', bg: '#F1F5F9', border: '#E2E8F0', text: '#334155', dot: '#CBD5E1' }
+    };
+    const COLOR_KEYS = Object.keys(PASTEL_COLORS);
+    const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+    const getColor = (k) => PASTEL_COLORS[k] || PASTEL_COLORS.pearl;
+
+    // =========================================================================
+    // 2. UTILIDADES DE FECHA LOCAL (SIN DESFASES UTC)
+    // =========================================================================
+    function parseLocalDate(str) {
+      if (!str || typeof str !== 'string') return null;
+      const p = str.split('-').map(Number);
+      if (p.length !== 3 || p.some(isNaN)) return null;
+      return new Date(p[0], p[1] - 1, p[2]);
+    }
+    function formatLocalDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getTodayLocal() {
+      const n = new Date();
+      return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    }
+    function diffDays(a, b) {
+      const ua = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+      const ub = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+      return Math.round((ub - ua) / 86400000);
+    }
+    function formatDayMonth(str) {
+      const d = parseLocalDate(str);
+      return d ? `${d.getDate()} ${MONTHS_ES[d.getMonth()]}` : '';
+    }
+    function addDays(d, n) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    }
+    function getMonday(d) {
+      const day = d.getDay();
+      return addDays(d, day === 0 ? -6 : 1 - day);
+    }
+    function getSunday(d) {
+      return addDays(getMonday(d), 6);
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    // =========================================================================
+    // 3. DATOS INICIALES EDITABLES (SOLO SI NO HAY DATOS EN NUBE NI LOCAL)
+    // =========================================================================
+    const DEFAULT_EXAMS = [
+      { id: 'qft',   code: 'QFT',    name: 'Teoría Cuántica de Campos',   date: '2027-01-11', startTime: '09:30', endTime: '12:30', defaultColor: 'lavender' },
+      { id: 'edo',   code: 'EDO',    name: 'Ecuaciones Diferenciales',    date: '2027-01-14', startTime: '10:00', endTime: '13:00', defaultColor: 'mint' },
+      { id: 'fes',   code: 'F.E.S',  name: 'Física del Estado Sólido',    date: '2027-01-18', startTime: '09:30', endTime: '12:30', defaultColor: 'blue' },
+      { id: 'opt',   code: 'Óptica', name: 'Óptica Avanzada',             date: '2027-01-21', startTime: '12:00', endTime: '15:00', defaultColor: 'butter' },
+      { id: 'fn',    code: 'F.N',    name: 'Física Nuclear',              date: '2027-01-25', startTime: '09:30', endTime: '12:30', defaultColor: 'peach' }
+    ];
+
+    const DEFAULT_TASKS = [
+      { id: 't1',  subjectId: 'qft', text: 'Cuantización del campo escalar libre',             date: '2026-12-23', color: 'lavender', completed: true },
+      { id: 't2',  subjectId: 'qft', text: 'Reglas de Feynman para QED y diagramas árbol',     date: '2027-01-04', color: 'lavender', completed: false },
+      { id: 't3',  subjectId: 'edo', text: 'Repasar transformadas de Laplace y Fourier',       date: '2026-12-26', color: 'mint',     completed: true },
+      { id: 't4',  subjectId: 'edo', text: 'Problemas de Sturm-Liouville y series',            date: '2027-01-08', color: 'mint',     completed: false },
+      { id: 't5',  subjectId: 'fes', text: 'Redes recíprocas y zonas de Brillouin',            date: '2026-12-29', color: 'blue',     completed: false },
+      { id: 't6',  subjectId: 'fes', text: 'Teoría de bandas y modelo de Kronig-Penney',       date: '2027-01-15', color: 'blue',     completed: false },
+      { id: 't7',  subjectId: 'opt', text: 'Interferometría y coherencia temporal/espacial',   date: '2027-01-06', color: 'butter',   completed: false },
+      { id: 't8',  subjectId: 'opt', text: 'Difracción de Fraunhofer y óptica de Fourier',     date: '2027-01-19', color: 'butter',   completed: false },
+      { id: 't9',  subjectId: 'fn',  text: 'Modelos nucleares (gota líquida y capas)',         date: '2027-01-12', color: 'peach',    completed: false },
+      { id: 't10', subjectId: 'fn',  text: 'Exámenes de desintegración beta y fisión',         date: '2027-01-22', color: 'peach',    completed: false }
+    ];
+
+    // =========================================================================
+    // 4. ESTADO DE LA APLICACIÓN Y CONTROL DE FIREBASE
+    // =========================================================================
+    let state = {
+      exams: [],
+      tasks: [],
+      collapsed: {},
+      filterSubject: 'all'
+    };
+
+    // Variables de sincronización
+    let cloudMode = 'local'; // 'preview' | 'custom' | 'local'
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let currentUser = null;
+    let unsubExams = null;
+    let unsubTasks = null;
+    let isEnvMode = false;
+
+    function getBasePath() {
+      if (isEnvMode) {
+        const appId = typeof window.__app_id !== 'undefined' ? window.__app_id : 'default-app-id';
+        return `artifacts/${appId}/users/${currentUser.uid}`;
+      }
+      return `users/${currentUser.uid}`;
+    }
+
+    function setSyncStatus(status, text) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full';
+      if (status === 'synced') dot.classList.add('bg-emerald-500');
+      else if (status === 'syncing') dot.classList.add('bg-amber-400', 'animate-pulse');
+      else if (status === 'error') dot.classList.add('bg-red-500');
+      else dot.classList.add('bg-gray-300');
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify({
+          exams: state.exams,
+          tasks: state.tasks,
+          collapsed: state.collapsed
+        }));
+      } catch (e) {
+        console.warn('Error guardando caché local:', e);
+      }
+    }
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(LOCAL_DATA_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.exams) && Array.isArray(parsed.tasks)) {
+            state.exams = parsed.exams;
+            state.tasks = parsed.tasks;
+            state.collapsed = parsed.collapsed || {};
+            return true;
+          }
+        }
+      } catch (e) {
+        console.warn('Error leyendo caché local:', e);
+      }
+      return false;
+    }
+
+    // Operaciones de escritura (Firestore + caché local)
+    async function saveExamDoc(exam) {
+      saveLocalCache();
+      if (!fbDb || !currentUser) return;
+      setSyncStatus('syncing', 'Sincronizando...');
+      try {
+        await setDoc(doc(fbDb, getBasePath(), 'exams', exam.id), exam);
+        setSyncStatus('synced', 'Sincronizado');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('error', 'Sin conexión (local)');
+      }
+    }
+
+    async function deleteExamDoc(examId) {
+      saveLocalCache();
+      if (!fbDb || !currentUser) return;
+      setSyncStatus('syncing', 'Sincronizando...');
+      try {
+        await deleteDoc(doc(fbDb, getBasePath(), 'exams', examId));
+        setSyncStatus('synced', 'Sincronizado');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('error', 'Sin conexión (local)');
+      }
+    }
+
+    async function saveTaskDoc(task) {
+      saveLocalCache();
+      if (!fbDb || !currentUser) return;
+      setSyncStatus('syncing', 'Sincronizando...');
+      try {
+        await setDoc(doc(fbDb, getBasePath(), 'tasks', task.id), task);
+        setSyncStatus('synced', 'Sincronizado');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('error', 'Sin conexión (local)');
+      }
+    }
+
+    async function deleteTaskDoc(taskId) {
+      saveLocalCache();
+      if (!fbDb || !currentUser) return;
+      setSyncStatus('syncing', 'Sincronizando...');
+      try {
+        await deleteDoc(doc(fbDb, getBasePath(), 'tasks', taskId));
+        setSyncStatus('synced', 'Sincronizado');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('error', 'Sin conexión (local)');
+      }
+    }
+
+    async function uploadAllCurrentToCloud() {
+      if (!fbDb || !currentUser) return;
+      setSyncStatus('syncing', 'Subiendo datos...');
+      const base = getBasePath();
+      try {
+        for (const e of state.exams) await setDoc(doc(fbDb, base, 'exams', e.id), e);
+        for (const t of state.tasks) await setDoc(doc(fbDb, base, 'tasks', t.id), t);
+        setSyncStatus('synced', 'Sincronizado');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('error', 'Error al subir');
+      }
+    }
+
+    function detachListeners() {
+      if (unsubExams) { unsubExams(); unsubExams = null; }
+      if (unsubTasks) { unsubTasks(); unsubTasks = null; }
+    }
+
+    async function attachRealtimeListeners() {
+      detachListeners();
+      if (!fbDb || !currentUser) return;
+
+      const base = getBasePath();
+      const examsRef = collection(fbDb, base, 'exams');
+      const tasksRef = collection(fbDb, base, 'tasks');
+
+      // Comprobar si la cuenta está vacía en Firestore
+      try {
+        const [exSnap, tSnap] = await Promise.all([getDocs(examsRef), getDocs(tasksRef)]);
+        if (exSnap.empty && tSnap.empty) {
+          if (isEnvMode) {
+            await uploadAllCurrentToCloud();
+          } else {
+            openConfirm(
+              'Cuenta vacía en la nube',
+              '¿Quieres subir tus exámenes y tareas actuales de este dispositivo a tu cuenta de Firebase?',
+              async () => { await uploadAllCurrentToCloud(); showToast('Datos subidos a la nube'); },
+              'Subir datos'
+            );
+          }
+        }
+      } catch (err) {
+        console.warn('Error comprobando Firestore:', err);
+        setSyncStatus('error', 'Sin conexión (local)');
+        return;
+      }
+
+      unsubExams = onSnapshot(examsRef, (snapshot) => {
+        const list = [];
+        snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+        if (list.length > 0 || !snapshot.metadata.fromCache) {
+          state.exams = list;
+          saveLocalCache();
+          renderAll();
+        }
+        setSyncStatus('synced', 'Sincronizado');
+      }, (err) => {
+        console.error('Error listener exams:', err);
+        setSyncStatus('error', 'Sin conexión (local)');
+      });
+
+      unsubTasks = onSnapshot(tasksRef, (snapshot) => {
+        const list = [];
+        snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.tasks = list;
+        saveLocalCache();
+        renderAll();
+        setSyncStatus('synced', 'Sincronizado');
+      }, (err) => {
+        console.error('Error listener tasks:', err);
+        setSyncStatus('error', 'Sin conexión (local)');
+      });
+    }
+
+    function isConfigValid(cfg) {
+      if (!cfg || typeof cfg !== 'object') return false;
+      if (!cfg.apiKey || !cfg.projectId) return false;
+      if (String(cfg.apiKey).startsWith('PEGA_AQUI') || String(cfg.projectId).startsWith('TU_PROYECTO')) return false;
+      return true;
+    }
+
+    function resolveFirebaseConfig() {
+      // 1. Entorno de previsualización (__firebase_config)
+      if (typeof window.__firebase_config !== 'undefined' && window.__firebase_config) {
+        try {
+          const parsed = typeof window.__firebase_config === 'string'
+            ? JSON.parse(window.__firebase_config)
+            : window.__firebase_config;
+          if (isConfigValid(parsed)) {
+            isEnvMode = true;
+            cloudMode = 'preview';
+            return parsed;
+          }
+        } catch (e) { console.warn('__firebase_config inválido', e); }
+      }
+      // 2. CUSTOM_FIREBASE_CONFIG pegado en index.html
+      if (isConfigValid(CUSTOM_FIREBASE_CONFIG)) {
+        isEnvMode = false;
+        cloudMode = 'custom';
+        return CUSTOM_FIREBASE_CONFIG;
+      }
+      // 3. Configuración guardada en localStorage desde el modal
+      try {
+        const saved = localStorage.getItem(LOCAL_FB_CONFIG_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (isConfigValid(parsed)) {
+            isEnvMode = false;
+            cloudMode = 'custom';
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      cloudMode = 'local';
+      return null;
+    }
+
+    async function initFirebase() {
+      const cfg = resolveFirebaseConfig();
+      if (!cfg) {
+        setSyncStatus('local', 'Modo local · Configurar nube');
+        return;
+      }
+      try {
+        setSyncStatus('syncing', 'Conectando...');
+        fbApp = initializeApp(cfg);
+        fbAuth = getAuth(fbApp);
+        fbDb = getFirestore(fbApp);
+
+        if (isEnvMode) {
+          if (typeof window.__initial_auth_token !== 'undefined' && window.__initial_auth_token) {
+            await signInWithCustomToken(fbAuth, window.__initial_auth_token);
+          } else {
+            await signInAnonymously(fbAuth);
+          }
+        }
+
+        onAuthStateChanged(fbAuth, (user) => {
+          currentUser = user;
+          if (user) {
+            attachRealtimeListeners();
+          } else {
+            detachListeners();
+            setSyncStatus('local', 'Sin sesión · Iniciar sesión');
+          }
+        });
+      } catch (err) {
+        console.error('Error iniciando Firebase:', err);
+        setSyncStatus('error', 'Sin conexión (local)');
+      }
+    }
+
+    // =========================================================================
+    // 5. TOAST, CONFIRMACIÓN Y POPOVER DE COLOR
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    let confirmCb = null;
+    function openConfirm(title, message, onOk, okLabel = 'Confirmar') {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      document.getElementById('confirm-ok').textContent = okLabel;
+      confirmCb = onOk;
+      const m = document.getElementById('modal-confirm');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeConfirm() {
+      const m = document.getElementById('modal-confirm');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      confirmCb = null;
+    }
+
+    let activePopoverCb = null;
+    const colorPopover = document.getElementById('color-popover');
+    const colorPopoverGrid = document.getElementById('color-popover-grid');
+    function openColorPopover(anchorEl, currentColor, onSelect) {
+      activePopoverCb = onSelect;
+      colorPopoverGrid.innerHTML = '';
+      COLOR_KEYS.forEach(key => {
+        const c = PASTEL_COLORS[key];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = c.label;
+        btn.className = 'w-6 h-6 rounded-full cursor-pointer transition-transform hover:scale-110';
+        btn.style.backgroundColor = c.dot;
+        btn.style.border = key === currentColor ? `2px solid ${c.text}` : `1px solid ${c.border}`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (activePopoverCb) activePopoverCb(key);
+          closeColorPopover();
+        });
+        colorPopoverGrid.appendChild(btn);
+      });
+      colorPopover.classList.remove('hidden');
+      const rect = anchorEl.getBoundingClientRect();
+      const pr = colorPopover.getBoundingClientRect();
+      let left = rect.left;
+      let top = rect.bottom + 6;
+      if (left + pr.width > window.innerWidth - 10) left = window.innerWidth - pr.width - 10;
+      if (top + pr.height > window.innerHeight - 10) top = rect.top - pr.height - 6;
+      colorPopover.style.left = `${Math.max(8, left)}px`;
+      colorPopover.style.top = `${Math.max(8, top)}px`;
+    }
+    function closeColorPopover() {
+      colorPopover.classList.add('hidden');
+      activePopoverCb = null;
+    }
+    document.addEventListener('click', (e) => {
+      if (!colorPopover.classList.contains('hidden') && !colorPopover.contains(e.target)) closeColorPopover();
+    });
+
+    // =========================================================================
+    // 6. RENDERIZADO: CUENTA ATRÁS Y EXÁMENES
+    // =========================================================================
+    function getSortedSubjects() {
+      return [...state.exams].sort((a, b) => {
+        if (!a.date && !b.date) return a.code.localeCompare(b.code);
+        if (!a.date) return 1;
+        if (!b.date) return -1;
+        const c = a.date.localeCompare(b.date);
+        return c !== 0 ? c : (a.startTime || '').localeCompare(b.startTime || '');
+      });
+    }
+
+    function getExamsWithDate() {
+      return getSortedSubjects().filter(e => !!e.date);
+    }
+
+    function renderCountdownAndExams() {
+      const exams = getExamsWithDate();
+      const today = getTodayLocal();
+      const mainEl = document.getElementById('countdown-main');
+      const subEl = document.getElementById('countdown-sub');
+      const nextEl = document.getElementById('next-exam-box');
+      const listEl = document.getElementById('exams-list');
+
+      if (exams.length === 0) {
+        mainEl.innerHTML = `<span class="text-lg font-medium text-gray-500">Sin exámenes con fecha</span>`;
+        subEl.textContent = 'Pulsa "+ Añadir examen" para fijar tus fechas de enero.';
+        nextEl.innerHTML = '';
+        listEl.innerHTML = '';
+        return;
+      }
+
+      const last = exams[exams.length - 1];
+      const dLast = diffDays(today, parseLocalDate(last.date));
+      if (dLast > 0) {
+        mainEl.innerHTML = `
+          <span class="text-4xl sm:text-5xl font-bold tracking-tight text-gray-900 tabular-nums leading-none">${dLast}</span>
+          <span class="text-sm sm:text-base font-medium text-gray-500">días hasta el último examen</span>
+        `;
+        subEl.textContent = `${formatDayMonth(last.date)} · ${last.code} (${last.name})`;
+      } else if (dLast === 0) {
+        mainEl.innerHTML = `
+          <span class="text-3xl sm:text-4xl font-bold text-gray-900 leading-none">Hoy</span>
+          <span class="text-sm text-gray-500">es el último examen</span>
+        `;
+        subEl.textContent = `${formatDayMonth(last.date)} · ${last.code}`;
+      } else {
+        mainEl.innerHTML = `<span class="text-2xl font-semibold text-gray-700">Exámenes finalizados</span>`;
+        subEl.textContent = `Último examen: ${formatDayMonth(last.date)} · ${last.code}`;
+      }
+
+      const next = exams.find(e => diffDays(today, parseLocalDate(e.date)) >= 0);
+      if (next) {
+        const dn = diffDays(today, parseLocalDate(next.date));
+        const when = dn === 0 ? 'Hoy' : (dn === 1 ? 'Mañana' : `en ${dn} días`);
+        nextEl.innerHTML = `
+          <div class="text-[11px] uppercase tracking-wider text-gray-400">Próximo examen</div>
+          <div class="text-sm font-semibold text-gray-900 mt-0.5">${escapeHtml(next.code)} · ${formatDayMonth(next.date)}</div>
+          <div class="text-xs text-gray-500 tabular-nums">${when}${next.startTime ? ` · ${next.startTime}` : ''}</div>
+        `;
+      } else {
+        nextEl.innerHTML = `<div class="text-xs text-gray-400">Convocatoria terminada</div>`;
+      }
+
+      listEl.innerHTML = '';
+      exams.forEach(exam => {
+        const c = getColor(exam.defaultColor);
+        const dl = diffDays(today, parseLocalDate(exam.date));
+        const isFiltered = state.filterSubject === exam.id;
+        const badge = dl > 0 ? `en ${dl} d` : (dl === 0 ? 'Hoy' : 'Hecho');
+
+        const card = document.createElement('div');
+        card.className = `flex items-center justify-between gap-2 px-3 py-2 bg-white rounded-lg border transition-colors cursor-pointer ${
+          isFiltered ? 'border-gray-900 ring-1 ring-gray-900/10' : 'border-[#E5E7EB] hover:border-gray-300'
+        }`;
+        card.addEventListener('click', () => {
+          state.filterSubject = isFiltered ? 'all' : exam.id;
+          renderAll();
+        });
+
+        card.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${c.dot};border:1px solid ${c.border};"></span>
+            <div class="min-w-0">
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-xs font-semibold text-gray-900 truncate">${escapeHtml(exam.code)}</span>
+                <span class="text-[11px] text-gray-500 tabular-nums shrink-0">${formatDayMonth(exam.date)}</span>
+              </div>
+              <div class="text-[10px] text-gray-400 tabular-nums leading-tight truncate">${escapeHtml(exam.startTime || '')}${exam.endTime ? `–${escapeHtml(exam.endTime)}` : ''}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="text-[10px] tabular-nums px-1.5 py-0.5 rounded border border-[#F3F4F6] text-gray-500">${badge}</span>
+            <button type="button" class="edit-exam-btn p-1 text-gray-300 hover:text-gray-700 cursor-pointer" title="Editar examen">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </button>
+          </div>
+        `;
+        card.querySelector('.edit-exam-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openExamModal(exam);
+        });
+        listEl.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 7. RENDERIZADO: ESQUEMA SEMANAL CONTINUO
+    // =========================================================================
+    function renderCalendar() {
+      const gridEl = document.getElementById('calendar-grid');
+      const rangeLabel = document.getElementById('calendar-range-label');
+      const today = getTodayLocal();
+      const todayStr = formatLocalDate(today);
+      const exams = getExamsWithDate();
+
+      let startAnchor = getMonday(parseLocalDate('2026-12-21'));
+      if (today < startAnchor) startAnchor = getMonday(today);
+
+      let endAnchor = parseLocalDate('2027-01-31');
+      if (exams.length > 0) {
+        const lastD = parseLocalDate(exams[exams.length - 1].date);
+        if (lastD) endAnchor = lastD;
+      }
+      state.tasks.forEach(t => {
+        if (!t.date || t.date < '2026-10-01' || t.date > '2027-06-30') return;
+        const td = parseLocalDate(t.date);
+        if (td && td < startAnchor) startAnchor = getMonday(td);
+        if (td && td > endAnchor) endAnchor = td;
+      });
+
+      const gridStart = getMonday(startAnchor);
+      const gridEnd = getSunday(endAnchor);
+      rangeLabel.textContent = `Lun ${gridStart.getDate()} ${MONTHS_ES[gridStart.getMonth()]} – Dom ${gridEnd.getDate()} ${MONTHS_ES[gridEnd.getMonth()]} ${gridEnd.getFullYear()}`;
+
+      const lastExamStr = exams.length > 0 ? exams[exams.length - 1].date : null;
+      const examsByDate = {};
+      exams.forEach(e => { (examsByDate[e.date] ||= []).push(e); });
+
+      const tasksByDate = {};
+      state.tasks.forEach(t => {
+        if (!t.date) return;
+        if (state.filterSubject !== 'all' && t.subjectId !== state.filterSubject) return;
+        (tasksByDate[t.date] ||= []).push(t);
+      });
+
+      const subjMap = {};
+      state.exams.forEach(e => { subjMap[e.id] = e; });
+
+      gridEl.innerHTML = '';
+      let cursor = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate());
+      let idx = 0;
+
+      while (cursor <= gridEnd) {
+        const dateStr = formatLocalDate(cursor);
+        const dayNum = cursor.getDate();
+        const mAbbr = MONTHS_ES[cursor.getMonth()];
+        const isToday = dateStr === todayStr;
+        const isAfterLast = lastExamStr && dateStr > lastExamStr;
+        const isColLast = (idx % 7) === 6;
+
+        const cell = document.createElement('div');
+        cell.className = `cal-cell relative min-h-[100px] p-1.5 bg-white border-b border-[#F3F4F6] ${isColLast ? '' : 'border-r'} flex flex-col gap-1 transition-colors`;
+        cell.dataset.date = dateStr;
+
+        cell.addEventListener('dragover', (e) => { e.preventDefault(); cell.classList.add('drag-over'); });
+        cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+        cell.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          cell.classList.remove('drag-over');
+          const taskId = e.dataTransfer.getData('text/plain');
+          const task = state.tasks.find(t => t.id === taskId);
+          if (task && task.date !== dateStr) {
+            task.date = dateStr;
+            renderAll();
+            await saveTaskDoc(task);
+            showToast(`Tarea movida al ${formatDayMonth(dateStr)}`);
+          }
+        });
+
+        const showMonth = idx === 0 || dayNum === 1;
+        const dayHeader = document.createElement('div');
+        dayHeader.className = 'flex items-center justify-between gap-1 mb-0.5';
+        const numCls = isToday
+          ? 'inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-gray-900 text-white text-[11px] font-semibold tabular-nums'
+          : `text-[11px] font-medium tabular-nums ${isAfterLast ? 'text-gray-300' : 'text-gray-700'}`;
+
+        dayHeader.innerHTML = `
+          <div class="flex items-center gap-1 min-w-0">
+            <span class="${numCls}">${dayNum}</span>
+            ${showMonth ? `<span class="text-[10px] font-medium text-gray-400 uppercase">${mAbbr}</span>` : ''}
+            ${isToday ? `<span class="text-[9px] font-semibold text-gray-900 uppercase">Hoy</span>` : ''}
+          </div>
+          <button type="button" title="Añadir tarea el ${formatDayMonth(dateStr)}"
+            class="quick-add-btn w-5 h-5 rounded flex items-center justify-center text-gray-400 hover:text-gray-900 hover:bg-gray-100 cursor-pointer shrink-0">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        `;
+        dayHeader.querySelector('.quick-add-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openQuickTaskModal(dateStr);
+        });
+        cell.appendChild(dayHeader);
+
+        // Exámenes del día
+        (examsByDate[dateStr] || []).forEach(exam => {
+          const c = getColor(exam.defaultColor);
+          const badge = document.createElement('div');
+          badge.className = 'px-1.5 py-1 rounded-[5px] bg-white border border-gray-900 text-[10px] leading-tight text-gray-900 font-semibold cursor-pointer hover:bg-gray-50';
+          badge.style.borderLeftWidth = '3px';
+          badge.style.borderLeftColor = c.dot;
+          badge.innerHTML = `<span class="opacity-60 font-medium">Ex.</span> ${escapeHtml(exam.code)}${exam.startTime ? ` <span class="font-normal text-gray-500 tabular-nums">· ${exam.startTime}</span>` : ''}`;
+          badge.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.filterSubject = state.filterSubject === exam.id ? 'all' : exam.id;
+            renderAll();
+          });
+          cell.appendChild(badge);
+        });
+
+        // Tareas del día
+        (tasksByDate[dateStr] || []).forEach(task => {
+          const subj = subjMap[task.subjectId];
+          const c = getColor(task.color || (subj && subj.defaultColor));
+          const pill = document.createElement('div');
+          pill.draggable = true;
+          pill.className = `px-1.5 py-1 rounded-[5px] text-[10px] leading-tight cursor-pointer select-none transition-opacity ${task.completed ? 'opacity-55' : ''}`;
+          pill.style.backgroundColor = c.bg;
+          pill.style.border = `1px solid ${c.border}`;
+          pill.style.color = c.text;
+          pill.title = `${subj ? subj.code + ': ' : ''}${task.text} (Arrastra para mover)`;
+          pill.innerHTML = `<div class="truncate ${task.completed ? 'line-through' : ''}">${subj ? `<span class="font-semibold">${escapeHtml(subj.code)}</span> ` : ''}${escapeHtml(task.text)}</div>`;
+          pill.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/plain', task.id);
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          pill.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCalTaskModal(task);
+          });
+          cell.appendChild(pill);
+        });
+
+        gridEl.appendChild(cell);
+        cursor = addDays(cursor, 1);
+        idx++;
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDERIZADO: TAREAS POR ASIGNATURA
+    // =========================================================================
+    function renderTasksColumn() {
+      const total = state.tasks.length;
+      const done = state.tasks.filter(t => t.completed).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      document.getElementById('global-progress-text').textContent = `${done} de ${total} completadas · ${pct}%`;
+      document.getElementById('global-progress-bar').style.width = `${pct}%`;
+
+      const subjects = getSortedSubjects();
+      const filtersEl = document.getElementById('subject-filters');
+      filtersEl.innerHTML = '';
+
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `px-2.5 py-1 text-xs font-medium rounded-full border shrink-0 cursor-pointer ${
+        state.filterSubject === 'all' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-[#E5E7EB]'
+      }`;
+      allBtn.textContent = 'Todas';
+      allBtn.addEventListener('click', () => { state.filterSubject = 'all'; renderAll(); });
+      filtersEl.appendChild(allBtn);
+
+      subjects.forEach(s => {
+        const c = getColor(s.defaultColor);
+        const active = state.filterSubject === s.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border shrink-0 cursor-pointer ${
+          active ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-[#E5E7EB]'
+        }`;
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background-color:${c.dot};"></span>${escapeHtml(s.code)}`;
+        btn.addEventListener('click', () => { state.filterSubject = active ? 'all' : s.id; renderAll(); });
+        filtersEl.appendChild(btn);
+      });
+
+      const container = document.getElementById('subjects-container');
+      container.innerHTML = '';
+      const visible = state.filterSubject === 'all' ? subjects : subjects.filter(s => s.id === state.filterSubject);
+
+      if (visible.length === 0) {
+        container.innerHTML = `<div class="bg-white border border-[#E5E7EB] rounded-xl p-6 text-center text-xs text-gray-400">No hay asignaturas todavía.</div>`;
+        return;
+      }
+
+      visible.forEach(subj => {
+        const sc = getColor(subj.defaultColor);
+        const tasks = state.tasks.filter(t => t.subjectId === subj.id);
+        const sDone = tasks.filter(t => t.completed).length;
+        const isCollapsed = !!state.collapsed[subj.id];
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-[#E5E7EB] rounded-xl overflow-hidden';
+
+        const header = document.createElement('div');
+        header.className = 'px-4 py-3 flex items-center justify-between gap-2 border-b border-[#F3F4F6]';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0';
+
+        const dotBtn = document.createElement('button');
+        dotBtn.type = 'button';
+        dotBtn.className = 'w-3.5 h-3.5 rounded-full shrink-0 cursor-pointer hover:scale-110 transition-transform';
+        dotBtn.style.backgroundColor = sc.dot;
+        dotBtn.style.border = `1px solid ${sc.border}`;
+        dotBtn.title = 'Cambiar color por defecto';
+        dotBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openColorPopover(dotBtn, subj.defaultColor, async (nk) => {
+            subj.defaultColor = nk;
+            renderAll();
+            await saveExamDoc(subj);
+          });
+        });
+
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'min-w-0 cursor-pointer';
+        titleWrap.innerHTML = `
+          <div class="flex items-baseline gap-1.5 min-w-0">
+            <span class="text-sm font-semibold text-gray-900 shrink-0">${escapeHtml(subj.code)}</span>
+            <span class="text-xs text-gray-400 truncate">${escapeHtml(subj.name)}</span>
+          </div>
+          <div class="text-[11px] text-gray-400 tabular-nums">${subj.date ? formatDayMonth(subj.date) : 'Sin fecha de examen'}</div>
+        `;
+        titleWrap.addEventListener('click', () => {
+          state.collapsed[subj.id] = !state.collapsed[subj.id];
+          saveLocalCache();
+          renderTasksColumn();
+        });
+
+        left.appendChild(dotBtn);
+        left.appendChild(titleWrap);
+
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-2 shrink-0';
+        right.innerHTML = `
+          <span class="text-[11px] font-medium text-gray-400 tabular-nums">${sDone}/${tasks.length}</span>
+          <button type="button" class="p-1 text-gray-400 hover:text-gray-700 cursor-pointer">
+            <svg class="w-4 h-4 transition-transform ${isCollapsed ? '-rotate-90' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        `;
+        right.querySelector('button').addEventListener('click', () => {
+          state.collapsed[subj.id] = !state.collapsed[subj.id];
+          saveLocalCache();
+          renderTasksColumn();
+        });
+
+        header.appendChild(left);
+        header.appendChild(right);
+        card.appendChild(header);
+
+        if (!isCollapsed) {
+          const body = document.createElement('div');
+          body.className = 'p-3 flex flex-col gap-2';
+          if (tasks.length === 0) {
+            body.innerHTML = `<p class="text-xs text-gray-400 px-1 py-1">Sin tareas todavía.</p>`;
+          } else {
+            tasks.forEach(t => body.appendChild(createTaskRow(t, subj)));
+          }
+          body.appendChild(createAddTaskForm(subj));
+          card.appendChild(body);
+        }
+        container.appendChild(card);
+      });
+    }
+
+    function createTaskRow(task, subj) {
+      const c = getColor(task.color || subj.defaultColor);
+      const row = document.createElement('div');
+      row.className = `task-item flex items-start gap-2.5 px-2.5 py-2 rounded-lg transition-opacity ${task.completed ? 'opacity-60' : ''}`;
+      row.style.backgroundColor = c.bg;
+      row.style.border = `1px solid ${c.border}`;
+      row.style.color = c.text;
+
+      const check = document.createElement('button');
+      check.type = 'button';
+      check.className = 'mt-0.5 w-4 h-4 rounded-full shrink-0 flex items-center justify-center cursor-pointer';
+      check.style.border = `1.5px solid ${c.text}`;
+      check.style.backgroundColor = task.completed ? c.text : 'rgba(255,255,255,0.7)';
+      if (task.completed) {
+        check.innerHTML = `<svg class="w-2.5 h-2.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>`;
+      }
+      check.addEventListener('click', async () => {
+        task.completed = !task.completed;
+        renderAll();
+        await saveTaskDoc(task);
+      });
+
+      const content = document.createElement('div');
+      content.className = 'flex-1 min-w-0';
+
+      const textEl = document.createElement('div');
+      textEl.className = `text-xs sm:text-[13px] leading-snug break-words cursor-text ${task.completed ? 'line-through' : ''}`;
+      textEl.textContent = task.text;
+      textEl.title = 'Doble clic para editar';
+
+      const startEdit = () => {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = task.text;
+        inp.className = 'w-full px-1.5 py-0.5 text-xs sm:text-[13px] bg-white/95 text-gray-900 rounded border border-gray-300 focus:outline-none';
+        const commit = async () => {
+          const val = inp.value.trim();
+          if (val && val !== task.text) {
+            task.text = val;
+            await saveTaskDoc(task);
+          }
+          renderAll();
+        };
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape') renderAll();
+        });
+        textEl.replaceWith(inp);
+        inp.focus();
+        inp.select();
+      };
+      textEl.addEventListener('dblclick', startEdit);
+
+      const meta = document.createElement('div');
+      meta.className = 'flex items-center justify-between gap-2 mt-1.5';
+
+      const leftMeta = document.createElement('div');
+      leftMeta.className = 'flex items-center gap-2';
+
+      const dateWrap = document.createElement('label');
+      dateWrap.className = 'relative inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/65 hover:bg-white/90 cursor-pointer tabular-nums';
+      dateWrap.innerHTML = `
+        <svg class="w-2.5 h-2.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>${task.date ? formatDayMonth(task.date) : 'Sin fecha'}</span>
+        <input type="date" value="${task.date || ''}" class="date-trigger-input" />
+      `;
+      dateWrap.querySelector('input').addEventListener('change', async (e) => {
+        task.date = e.target.value || '';
+        renderAll();
+        await saveTaskDoc(task);
+      });
+
+      const colorBtn = document.createElement('button');
+      colorBtn.type = 'button';
+      colorBtn.title = 'Cambiar color pastel';
+      colorBtn.className = 'w-3.5 h-3.5 rounded-full cursor-pointer hover:scale-110 transition-transform shrink-0';
+      colorBtn.style.backgroundColor = c.dot;
+      colorBtn.style.border = `1.5px solid ${c.text}33`;
+      colorBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openColorPopover(colorBtn, task.color || subj.defaultColor, async (nk) => {
+          task.color = nk;
+          renderAll();
+          await saveTaskDoc(task);
+        });
+      });
+
+      leftMeta.appendChild(dateWrap);
+      leftMeta.appendChild(colorBtn);
+
+      const actions = document.createElement('div');
+      actions.className = 'task-actions flex items-center gap-0.5';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.title = 'Editar texto';
+      editBtn.className = 'p-0.5 rounded hover:bg-white/60 cursor-pointer';
+      editBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
+      editBtn.addEventListener('click', startEdit);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.title = 'Eliminar tarea';
+      delBtn.className = 'p-0.5 rounded hover:bg-white/60 cursor-pointer';
+      delBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`;
+      delBtn.addEventListener('click', async () => {
+        state.tasks = state.tasks.filter(t => t.id !== task.id);
+        renderAll();
+        await deleteTaskDoc(task.id);
+      });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+
+      meta.appendChild(leftMeta);
+      meta.appendChild(actions);
+
+      content.appendChild(textEl);
+      content.appendChild(meta);
+
+      row.appendChild(check);
+      row.appendChild(content);
+      return row;
+    }
+
+    function createAddTaskForm(subj) {
+      let selectedColor = subj.defaultColor;
+      const form = document.createElement('form');
+      form.className = 'flex flex-col sm:flex-row sm:items-center gap-2 pt-2 mt-1 border-t border-[#F3F4F6]';
+
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = '+ Añadir tarea...';
+      inp.className = 'flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-gray-400';
+
+      const ctrl = document.createElement('div');
+      ctrl.className = 'flex items-center gap-1.5 shrink-0';
+
+      const dateInp = document.createElement('input');
+      dateInp.type = 'date';
+      dateInp.className = 'px-1.5 py-1.5 text-[11px] bg-white border border-[#E5E7EB] rounded-lg text-gray-600 tabular-nums w-[112px] focus:outline-none focus:border-gray-400';
+
+      const cBtn = document.createElement('button');
+      cBtn.type = 'button';
+      cBtn.title = 'Elegir color pastel';
+      cBtn.className = 'w-6 h-6 rounded-full shrink-0 cursor-pointer';
+      const syncC = () => {
+        const c = getColor(selectedColor);
+        cBtn.style.backgroundColor = c.dot;
+        cBtn.style.border = `1px solid ${c.border}`;
+      };
+      syncC();
+      cBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openColorPopover(cBtn, selectedColor, (nk) => { selectedColor = nk; syncC(); });
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'submit';
+      addBtn.className = 'px-2.5 py-1.5 text-xs font-medium text-gray-900 bg-white border border-[#E5E7EB] rounded-lg hover:bg-gray-50 cursor-pointer';
+      addBtn.textContent = 'Añadir';
+
+      ctrl.appendChild(dateInp);
+      ctrl.appendChild(cBtn);
+      ctrl.appendChild(addBtn);
+      form.appendChild(inp);
+      form.appendChild(ctrl);
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = inp.value.trim();
+        if (!text) return;
+        const newTask = {
+          id: generateId('t'),
+          subjectId: subj.id,
+          text,
+          date: dateInp.value || '',
+          color: selectedColor,
+          completed: false
+        };
+        state.tasks.push(newTask);
+        inp.value = '';
+        dateInp.value = '';
+        renderAll();
+        await saveTaskDoc(newTask);
+      });
+      return form;
+    }
+
+    // =========================================================================
+    // 9. MODALES (EXAMEN, TAREA RÁPIDA, TAREA CALENDARIO, NUBE)
+    // =========================================================================
+    function renderColorChoices(id, current, onPick) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      COLOR_KEYS.forEach(k => {
+        const c = PASTEL_COLORS[k];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.title = c.label;
+        b.className = 'w-6 h-6 rounded-full cursor-pointer hover:scale-110 transition-transform';
+        b.style.backgroundColor = c.dot;
+        b.style.border = k === current ? `2px solid ${c.text}` : `1px solid ${c.border}`;
+        b.addEventListener('click', () => onPick(k));
+        el.appendChild(b);
+      });
+    }
+
+    let examColor = 'blue';
+    function openExamModal(exam) {
+      const m = document.getElementById('modal-exam');
+      const del = document.getElementById('btn-delete-exam');
+      if (exam) {
+        document.getElementById('modal-exam-title').textContent = 'Editar examen / asignatura';
+        document.getElementById('exam-id').value = exam.id;
+        document.getElementById('exam-code').value = exam.code;
+        document.getElementById('exam-name').value = exam.name;
+        document.getElementById('exam-date').value = exam.date || '';
+        document.getElementById('exam-start').value = exam.startTime || '';
+        document.getElementById('exam-end').value = exam.endTime || '';
+        examColor = exam.defaultColor || 'blue';
+        del.classList.remove('hidden');
+      } else {
+        document.getElementById('modal-exam-title').textContent = 'Nuevo examen / asignatura';
+        document.getElementById('exam-id').value = '';
+        document.getElementById('exam-code').value = '';
+        document.getElementById('exam-name').value = '';
+        document.getElementById('exam-date').value = '';
+        document.getElementById('exam-start').value = '09:30';
+        document.getElementById('exam-end').value = '12:30';
+        examColor = 'blue';
+        del.classList.add('hidden');
+      }
+      const sync = (k) => { examColor = k; renderColorChoices('exam-color-picker', examColor, sync); };
+      sync(examColor);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeExamModal() {
+      const m = document.getElementById('modal-exam');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    let qtColor = 'blue';
+    function openQuickTaskModal(dateStr) {
+      const subjects = getSortedSubjects();
+      if (subjects.length === 0) { showToast('Añade primero una asignatura'); return; }
+      const sel = document.getElementById('qt-subject');
+      sel.innerHTML = subjects.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('');
+      sel.value = state.filterSubject !== 'all' ? state.filterSubject : subjects[0].id;
+      const obj = subjects.find(s => s.id === sel.value) || subjects[0];
+      qtColor = obj.defaultColor;
+      document.getElementById('qt-text').value = '';
+      document.getElementById('qt-date').value = dateStr;
+      document.getElementById('quick-task-date-label').textContent = formatDayMonth(dateStr);
+      const sync = (k) => { qtColor = k; renderColorChoices('qt-color-picker', qtColor, sync); };
+      sync(qtColor);
+      sel.onchange = () => {
+        const s = state.exams.find(x => x.id === sel.value);
+        if (s) sync(s.defaultColor);
+      };
+      const m = document.getElementById('modal-quick-task');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      setTimeout(() => document.getElementById('qt-text').focus(), 40);
+    }
+    function closeQuickTaskModal() {
+      const m = document.getElementById('modal-quick-task');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    let editingCalTaskId = null;
+    let ctColor = 'blue';
+    function openCalTaskModal(task) {
+      editingCalTaskId = task.id;
+      const subj = state.exams.find(s => s.id === task.subjectId);
+      ctColor = task.color || (subj && subj.defaultColor) || 'pearl';
+      const c = getColor(ctColor);
+      const badge = document.getElementById('ct-subject-badge');
+      badge.textContent = subj ? `${subj.code} · ${subj.name}` : 'Tarea';
+      badge.style.backgroundColor = c.bg;
+      badge.style.color = c.text;
+      badge.style.border = `1px solid ${c.border}`;
+      document.getElementById('ct-text').value = task.text;
+      document.getElementById('ct-date').value = task.date || '';
+      document.getElementById('ct-toggle-done').textContent = task.completed ? 'Marcar pendiente' : 'Marcar hecha';
+      const sync = (k) => { ctColor = k; renderColorChoices('ct-color-picker', ctColor, sync); };
+      sync(ctColor);
+      const m = document.getElementById('modal-cal-task');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeCalTaskModal() {
+      editingCalTaskId = null;
+      const m = document.getElementById('modal-cal-task');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openCloudModal() {
+      ['cloud-view-preview', 'cloud-view-signed-in', 'cloud-view-auth', 'cloud-view-setup'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('config-error').classList.add('hidden');
+
+      if (cloudMode === 'preview') {
+        document.getElementById('cloud-view-preview').classList.remove('hidden');
+        document.getElementById('cloud-preview-info').textContent = currentUser
+          ? `Sesión automática activa (${currentUser.uid.slice(0, 8)}...).`
+          : 'Conectando con Firestore...';
+      } else if (cloudMode === 'custom') {
+        if (currentUser) {
+          document.getElementById('cloud-view-signed-in').classList.remove('hidden');
+          document.getElementById('cloud-user-email').textContent = currentUser.email || currentUser.uid;
+        } else {
+          document.getElementById('cloud-view-auth').classList.remove('hidden');
+        }
+      } else {
+        document.getElementById('cloud-view-setup').classList.remove('hidden');
+      }
+
+      const m = document.getElementById('modal-cloud');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeCloudModal() {
+      const m = document.getElementById('modal-cloud');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 10. EVENTOS GLOBALES
+    // =========================================================================
+    function bindEvents() {
+      // Pestañas móviles
+      const tabCal = document.getElementById('tab-calendar');
+      const tabTasks = document.getElementById('tab-tasks');
+      const panelCal = document.getElementById('panel-calendar');
+      const panelTasks = document.getElementById('panel-tasks');
+
+      tabCal.addEventListener('click', () => {
+        panelCal.classList.remove('hidden');
+        panelTasks.classList.add('hidden');
+        panelTasks.classList.remove('flex');
+        tabCal.className = 'py-1.5 text-xs font-semibold rounded-md bg-white text-gray-900 shadow-sm cursor-pointer';
+        tabTasks.className = 'py-1.5 text-xs font-medium rounded-md text-gray-500 cursor-pointer';
+      });
+      tabTasks.addEventListener('click', () => {
+        panelCal.classList.add('hidden');
+        panelTasks.classList.remove('hidden');
+        panelTasks.classList.add('flex');
+        tabTasks.className = 'py-1.5 text-xs font-semibold rounded-md bg-white text-gray-900 shadow-sm cursor-pointer';
+        tabCal.className = 'py-1.5 text-xs font-medium rounded-md text-gray-500 cursor-pointer';
+      });
+
+      // Exámenes / Asignaturas
+      document.getElementById('btn-add-exam').addEventListener('click', () => openExamModal(null));
+      document.getElementById('btn-add-subject-quick').addEventListener('click', () => openExamModal(null));
+      document.getElementById('modal-exam-close').addEventListener('click', closeExamModal);
+      document.getElementById('modal-exam-cancel').addEventListener('click', closeExamModal);
+
+      document.getElementById('form-exam').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('exam-id').value;
+        const payload = {
+          code: document.getElementById('exam-code').value.trim(),
+          name: document.getElementById('exam-name').value.trim(),
+          date: document.getElementById('exam-date').value || '',
+          startTime: document.getElementById('exam-start').value || '',
+          endTime: document.getElementById('exam-end').value || '',
+          defaultColor: examColor
+        };
+        if (!payload.code || !payload.name) return;
+        let savedObj;
+        if (id) {
+          savedObj = state.exams.find(x => x.id === id);
+          if (savedObj) Object.assign(savedObj, payload);
+        } else {
+          savedObj = { id: generateId('ex'), ...payload };
+          state.exams.push(savedObj);
+        }
+        closeExamModal();
+        renderAll();
+        if (savedObj) await saveExamDoc(savedObj);
+        showToast(id ? 'Asignatura actualizada' : 'Asignatura añadida');
+      });
+
+      document.getElementById('btn-delete-exam').addEventListener('click', () => {
+        const id = document.getElementById('exam-id').value;
+        const target = state.exams.find(x => x.id === id);
+        if (!target) return;
+        openConfirm(
+          'Eliminar asignatura',
+          `Se eliminará "${target.name}" junto con todas sus tareas.`,
+          async () => {
+            const toDelTasks = state.tasks.filter(t => t.subjectId === id);
+            state.exams = state.exams.filter(x => x.id !== id);
+            state.tasks = state.tasks.filter(t => t.subjectId !== id);
+            if (state.filterSubject === id) state.filterSubject = 'all';
+            closeExamModal();
+            renderAll();
+            await deleteExamDoc(id);
+            for (const t of toDelTasks) await deleteTaskDoc(t.id);
+            showToast('Asignatura eliminada');
+          },
+          'Eliminar'
+        );
+      });
+
+      // Tarea rápida desde calendario
+      document.getElementById('modal-quick-close').addEventListener('click', closeQuickTaskModal);
+      document.getElementById('modal-quick-cancel').addEventListener('click', closeQuickTaskModal);
+      document.getElementById('form-quick-task').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = document.getElementById('qt-text').value.trim();
+        const subjectId = document.getElementById('qt-subject').value;
+        if (!text || !subjectId) return;
+        const newTask = {
+          id: generateId('t'),
+          subjectId,
+          text,
+          date: document.getElementById('qt-date').value || '',
+          color: qtColor,
+          completed: false
+        };
+        state.tasks.push(newTask);
+        closeQuickTaskModal();
+        renderAll();
+        await saveTaskDoc(newTask);
+        showToast('Tarea añadida');
+      });
+
+      // Editar tarea desde calendario
+      document.getElementById('modal-ct-close').addEventListener('click', closeCalTaskModal);
+      document.getElementById('ct-toggle-done').addEventListener('click', async () => {
+        const task = state.tasks.find(t => t.id === editingCalTaskId);
+        if (!task) return;
+        task.completed = !task.completed;
+        document.getElementById('ct-toggle-done').textContent = task.completed ? 'Marcar pendiente' : 'Marcar hecha';
+        renderAll();
+        await saveTaskDoc(task);
+      });
+      document.getElementById('ct-save').addEventListener('click', async () => {
+        const task = state.tasks.find(t => t.id === editingCalTaskId);
+        if (!task) return;
+        const v = document.getElementById('ct-text').value.trim();
+        if (v) task.text = v;
+        task.date = document.getElementById('ct-date').value || '';
+        task.color = ctColor;
+        closeCalTaskModal();
+        renderAll();
+        await saveTaskDoc(task);
+        showToast('Tarea guardada');
+      });
+      document.getElementById('ct-delete').addEventListener('click', async () => {
+        const id = editingCalTaskId;
+        if (!id) return;
+        state.tasks = state.tasks.filter(t => t.id !== id);
+        closeCalTaskModal();
+        renderAll();
+        await deleteTaskDoc(id);
+        showToast('Tarea eliminada');
+      });
+
+      // Confirmación
+      document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        const cb = confirmCb;
+        closeConfirm();
+        if (cb) cb();
+      });
+
+      // Exportar JSON
+      document.getElementById('btn-export').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ exams: state.exams, tasks: state.tasks }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `examenes-enero-2027-${formatLocalDate(getTodayLocal())}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Copia exportada (JSON)');
+      });
+
+      // Importar JSON
+      document.getElementById('input-import').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!Array.isArray(parsed.exams) || !Array.isArray(parsed.tasks)) throw new Error();
+            state.exams = parsed.exams;
+            state.tasks = parsed.tasks;
+            state.filterSubject = 'all';
+            saveLocalCache();
+            renderAll();
+            await uploadAllCurrentToCloud();
+            showToast('Copia importada correctamente');
+          } catch (err) {
+            showToast('Error: archivo JSON no válido');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Restablecer ejemplos / vaciar tareas
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        openConfirm(
+          'Vaciar todas las tareas',
+          'Se eliminarán todas las tareas actuales manteniendo tus exámenes.',
+          async () => {
+            const old = [...state.tasks];
+            state.tasks = [];
+            renderAll();
+            for (const t of old) await deleteTaskDoc(t.id);
+            showToast('Tareas vaciadas');
+          },
+          'Vaciar'
+        );
+      });
+
+      // Modal Nube / Firebase
+      document.getElementById('btn-cloud-status').addEventListener('click', openCloudModal);
+      document.getElementById('modal-cloud-close').addEventListener('click', closeCloudModal);
+
+      document.getElementById('form-cloud-auth').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('auth-error');
+        errEl.classList.add('hidden');
+        try {
+          await signInWithEmailAndPassword(
+            fbAuth,
+            document.getElementById('auth-email').value.trim(),
+            document.getElementById('auth-password').value
+          );
+          closeCloudModal();
+          showToast('Sesión iniciada');
+        } catch (err) {
+          errEl.textContent = 'Correo o contraseña incorrectos.';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btn-auth-signup').addEventListener('click', async () => {
+        const errEl = document.getElementById('auth-error');
+        errEl.classList.add('hidden');
+        const email = document.getElementById('auth-email').value.trim();
+        const pwd = document.getElementById('auth-password').value;
+        if (!email || pwd.length < 6) {
+          errEl.textContent = 'Introduce un correo válido y contraseña (mín. 6 caracteres).';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        try {
+          await createUserWithEmailAndPassword(fbAuth, email, pwd);
+          closeCloudModal();
+          showToast('Cuenta creada y conectada');
+        } catch (err) {
+          errEl.textContent = 'No se pudo crear la cuenta (¿ya existe este correo?).';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btn-cloud-signout').addEventListener('click', async () => {
+        if (fbAuth) await signOut(fbAuth);
+        closeCloudModal();
+        showToast('Sesión cerrada');
+      });
+
+      document.getElementById('btn-cloud-edit-config').addEventListener('click', () => {
+        document.getElementById('cloud-view-auth').classList.add('hidden');
+        document.getElementById('cloud-view-setup').classList.remove('hidden');
+      });
+      document.getElementById('btn-cloud-clear-config').addEventListener('click', async () => {
+        if (fbAuth) await signOut(fbAuth);
+        localStorage.removeItem(LOCAL_FB_CONFIG_KEY);
+        cloudMode = 'local';
+        fbApp = fbAuth = fbDb = currentUser = null;
+        setSyncStatus('local', 'Modo local · Configurar nube');
+        openCloudModal();
+      });
+
+      document.getElementById('btn-save-config').addEventListener('click', () => {
+        const raw = document.getElementById('firebase-config-input').value.trim();
+        const errEl = document.getElementById('config-error');
+        errEl.classList.add('hidden');
+        try {
+          // Permite pegar JSON o un objeto JS simple sin comillas en claves
+          const cleaned = raw
+            .replace(/^\s*(const|let|var)\s+\w+\s*=\s*/, '')
+            .replace(/;+\s*$/, '')
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'/g, '"');
+          const parsed = JSON.parse(cleaned);
+          if (!isConfigValid(parsed)) throw new Error();
+          localStorage.setItem(LOCAL_FB_CONFIG_KEY, JSON.stringify(parsed));
+          closeCloudModal();
+          showToast('Firebase configurado. Conectando...');
+          initFirebase();
+        } catch (err) {
+          errEl.textContent = 'Formato inválido. Asegúrate de pegar el objeto firebaseConfig con apiKey y projectId.';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeExamModal(); closeQuickTaskModal(); closeCalTaskModal();
+          closeConfirm(); closeCloudModal(); closeColorPopover();
+        }
+      });
+    }
+
+    function renderAll() {
+      renderCountdownAndExams();
+      renderCalendar();
+      renderTasksColumn();
+    }
+
+    // INICIO
+    if (!loadLocalCache()) {
+      state.exams = DEFAULT_EXAMS.map(e => ({ ...e }));
+      state.tasks = DEFAULT_TASKS.map(t => ({ ...t }));
+      saveLocalCache();
+    }
+    bindEvents();
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
